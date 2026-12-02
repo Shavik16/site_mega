@@ -249,9 +249,16 @@ body.has-player footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   transform:translate(-50%,140%);transition:transform .7s cubic-bezier(.2,.9,.3,1.1)}
 .player.show{transform:translate(-50%,0)}
 .disc{flex:0 0 auto;width:50px;height:50px;border-radius:50%;position:relative;background:repeating-radial-gradient(circle,#101014 0 2px,#1d1d23 2px 3px);box-shadow:0 0 0 1px rgba(255,255,255,.08)}
-.disc i{position:absolute;inset:15px;border-radius:50%;background:var(--rose) center/cover;box-shadow:0 0 0 2px #0b0b0e}
+.disc i{position:absolute;inset:10px;border-radius:50%;background:var(--rose) center/cover;box-shadow:0 0 0 2px #0b0b0e}
 .player.playing .disc{animation:spin 3.2s linear infinite}
 .pmeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;text-align:left}
+.np-label{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--pink)}
+.np-label .off,.player.playing .np-label .on{display:inline}.np-label .on,.player.playing .np-label .off{display:none}
+.eq{display:inline-flex;align-items:flex-end;gap:2px;width:10px;height:10px}
+.eq b{flex:1;height:30%;background:currentColor;border-radius:1px}
+.player.playing .eq b{animation:eq .9s ease-in-out infinite}
+.eq b:nth-child(2){animation-delay:.25s}.eq b:nth-child(3){animation-delay:.5s}
+@keyframes eq{0%,100%{height:30%}50%{height:100%}}
 .pmeta b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pmeta span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pbar{position:relative;height:14px;margin-top:2px;cursor:pointer}
@@ -269,6 +276,16 @@ body.has-player footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   background:rgba(22,20,27,.85);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5);
   transform:translate(-50%,calc(-100% - 40px));visibility:hidden;transition:transform .55s cubic-bezier(.2,.9,.3,1.2),visibility 0s .55s}
 .toast.show{transform:translate(-50%,0);visibility:visible;transition:transform .55s cubic-bezier(.2,.9,.3,1.2)}
+.np{position:fixed;z-index:140;left:50%;top:calc(14px + env(safe-area-inset-top));width:max-content;max-width:calc(100% - 28px);display:flex;align-items:center;gap:12px;padding:8px 16px 8px 8px;border-radius:18px;
+  background:rgba(22,20,27,.82);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);box-shadow:0 14px 40px rgba(0,0,0,.5);
+  transform:translate(-50%,calc(-100% - 40px));visibility:hidden;transition:transform .6s cubic-bezier(.2,.9,.3,1.15),visibility 0s .6s;pointer-events:none}
+.np.show{transform:translate(-50%,0);visibility:visible;transition:transform .6s cubic-bezier(.2,.9,.3,1.15)}
+.np-cover{flex:0 0 auto;width:44px;height:44px;border-radius:10px;background:var(--rose) center/cover}
+.np-txt{display:flex;flex-direction:column;min-width:0;text-align:left}
+.np-txt small{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--pink)}
+.np-txt b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np-txt span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.np .eq b{animation:eq .9s ease-in-out infinite}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
@@ -417,13 +434,14 @@ body.has-player footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
 
 <div class="player" id="player" hidden>
   <div class="disc"><i id="pCover"></i></div>
-  <div class="pmeta"><b id="pTitle"></b><span id="pArtist"></span><div class="pbar" id="pBar"><i id="pFill"></i></div></div>
+  <div class="pmeta"><span class="np-label"><i class="eq"><b></b><b></b><b></b></i><span class="on">сейчас играет</span><span class="off">на паузе</span></span><b id="pTitle"></b><span id="pArtist"></span><div class="pbar" id="pBar"><i id="pFill"></i></div></div>
   <button class="pbtn" id="pPrev" type="button" aria-label="предыдущий трек" style="transform:scaleX(-1)"><svg><use href="#i-next"/></svg></button>
   <button class="pbtn main" id="pPlay" type="button" aria-label="играть / пауза"><svg class="play"><use href="#i-play"/></svg><svg class="pause"><use href="#i-pause"/></svg></button>
   <button class="pbtn" id="pNext" type="button" aria-label="следующий трек"><svg><use href="#i-next"/></svg></button>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="np" id="np" aria-live="polite"><span class="np-cover" id="npCover"></span><span class="np-txt"><small><i class="eq"><b></b><b></b><b></b></i>сейчас играет</small><b id="npTitle"></b><span id="npArtist"></span></span></div>
 
 <script>
 /* =====================================================================
@@ -433,10 +451,13 @@ const CONFIG = {
   // дата, когда вы познакомились: "ГГГГ-ММ-ДД". Пока пусто — счётчик спрятан
   together: "",
 
-  // музыка: положи mp3 в папку music/ и добавь строки, например
-  // { title: "название", artist: "исполнитель", src: "music/1.mp3", cover: "music/1.jpg" },
-  // пока список пустой — плеера на сайте нет
+  // музыка: у каждой сцены свой трек, при прокрутке они плавно сменяют друг друга.
+  // scene — блок, с которого начинается сцена: hero, profile, why, letter, final.
+  // в сцене без своего трека продолжает играть предыдущий
   tracks: [
+    { scene: "hero",    title: "Join Me In Death (Demo 1998)", artist: "HIM",                  src: "music/him-join-me-in-death.mp3", cover: "music/him.jpg" },
+    { scene: "profile", title: "kawaii",                       artist: "Платина",              src: "music/platina-kawaii.mp3",       cover: "music/kawaii.jpg" },
+    { scene: "letter",  title: "Вальс",                        artist: "PHARAOH & Скриптонит", src: "music/pharaoh-vals.mp3",         cover: "music/vals.jpg" },
   ],
 
   chat: ["привиииит", "я тут кое-что сделал", "только для тебя", "готова?"],
@@ -846,42 +867,119 @@ const Reels = (() => {
   });
 })();
 
-/* ---------- плеер ---------- */
+/* ---------- плеер: у каждой сцены свой трек ---------- */
 var Player = (() => {
-  const list = CONFIG.tracks, el = $("#player");
+  const list = CONFIG.tracks.filter(t => t && t.src), el = $("#player");
   if (!list.length) return { start() {}, duck() {} };
-  const audio = new Audio(); audio.preload = "metadata";
-  let cur = 0, ducked = false;
+  const audio = new Audio(); audio.preload = "auto"; audio.loop = true;
+  const pos = new Map();
+  let cur = 0, want = 0, loaded = "", started = false, userPaused = false, ducked = false, fadeTimer = 0, switchTimer = 0;
   el.hidden = false; document.body.classList.add("has-player");
-  function load(i) {
-    cur = (i + list.length) % list.length; const t = list[cur];
-    audio.src = t.src;
+  $("#pPrev").hidden = true; $("#pNext").hidden = true;
+
+  // на iPhone громкость из кода не меняется, там треки сменяются без плавного перехода
+  const canFade = (() => { try { const a = new Audio(); a.volume = .5; return Math.abs(a.volume - .5) < .01; } catch (e) { return false; } })();
+  function fade(to, ms) {
+    clearInterval(fadeTimer);
+    if (!canFade) return Promise.resolve();
+    return new Promise(res => {
+      const from = audio.volume, t0 = performance.now();
+      fadeTimer = setInterval(() => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        audio.volume = Math.max(0, Math.min(1, from + (to - from) * k));
+        if (k >= 1) { clearInterval(fadeTimer); res(); }
+      }, 30);
+    });
+  }
+  const play = () => audio.play().catch(() => {});
+  const live = () => started && !userPaused && !ducked;
+  function resume(ms) { if (canFade) audio.volume = 0; play(); fade(1, ms); }
+
+  function show(t) {
     $("#pTitle").textContent = t.title || "без названия";
     $("#pArtist").textContent = t.artist || "";
     $("#pCover").style.backgroundImage = t.cover ? `url("${t.cover}")` : "";
     if ("mediaSession" in navigator && window.MediaMetadata) {
-      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || "", artist: t.artist || "", album: "для divvixy", artwork: t.cover ? [{ src: t.cover }] : [] });
+      navigator.mediaSession.metadata = new MediaMetadata({ title: t.title || "", artist: t.artist || "", album: "для divvixy",
+        artwork: t.cover ? [{ src: new URL(t.cover, location.href).href, sizes: "300x300", type: "image/jpeg" }] : [] });
     }
   }
-  const play = () => audio.play().catch(() => {});
+  function load(t) {
+    if (loaded === t.src) return;
+    if (loaded) pos.set(loaded, audio.currentTime);
+    loaded = t.src; audio.src = t.src;
+    const at = pos.get(t.src);
+    if (at) audio.addEventListener("loadedmetadata", () => { try { audio.currentTime = at; } catch (e) {} }, { once: true });
+  }
+  function jump(i) { cur = want = i; show(list[i]); load(list[i]); }
+  let npTimer = 0, lastAnnounced = "";
+  function announce(t, delay = 0) {
+    if (t.src === lastAnnounced) return; lastAnnounced = t.src;
+    clearTimeout(npTimer);
+    npTimer = setTimeout(() => {
+      const np = $("#np");
+      $("#npTitle").textContent = t.title || "без названия";
+      $("#npArtist").textContent = t.artist || "";
+      $("#npCover").style.backgroundImage = t.cover ? `url("${t.cover}")` : "";
+      np.classList.add("show");
+      npTimer = setTimeout(() => np.classList.remove("show"), 3600);
+    }, delay);
+  }
+  async function go(i) {
+    if (i === cur) return;
+    cur = i; show(list[i]);
+    if (live() && !audio.paused) { await fade(0, 650); if (cur !== i) return; }
+    load(list[i]);
+    if (live()) { resume(1000); announce(list[i]); }
+  }
+
+  // какая сцена сейчас на экране
+  const scenes = list.map((t, i) => ({ i, el: t.scene && document.getElementById(t.scene) }))
+    .filter(x => x.el && !x.el.hidden)
+    .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+  function sceneNow() {
+    if (!scenes.length) return 0;
+    const line = innerHeight * .55; let best = scenes[0].i;
+    for (const x of scenes) if (x.el.getBoundingClientRect().top <= line) best = x.i;
+    return best;
+  }
+  let ticking = false;
+  addEventListener("scroll", () => {
+    if (!started || ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      const t = sceneNow(); if (t === want) return; want = t;
+      clearTimeout(switchTimer); switchTimer = setTimeout(() => go(want), 350);
+    });
+  }, { passive: true });
+
   audio.addEventListener("play", () => el.classList.add("playing"));
   audio.addEventListener("pause", () => el.classList.remove("playing"));
-  audio.addEventListener("ended", () => { load(cur + 1); play(); });
   audio.addEventListener("timeupdate", () => { if (audio.duration) $("#pFill").style.width = (audio.currentTime / audio.duration * 100) + "%"; });
-  $("#pPlay").addEventListener("click", () => { ducked = false; if (audio.paused) { Reels.mute(); play(); } else audio.pause(); });
-  $("#pNext").addEventListener("click", () => { load(cur + 1); play(); });
-  $("#pPrev").addEventListener("click", () => { if (audio.currentTime > 3) audio.currentTime = 0; else { load(cur - 1); play(); } });
+  $("#pPlay").addEventListener("click", () => {
+    if (audio.paused) {
+      userPaused = false; ducked = false; Reels.mute();
+      const t = sceneNow(); if (t !== cur) jump(t);
+      resume(400); announce(list[cur]);
+    } else { userPaused = true; fade(0, 250).then(() => { if (userPaused) audio.pause(); }); }
+  });
   $("#pBar").addEventListener("click", e => { const r = e.currentTarget.getBoundingClientRect(); if (audio.duration) audio.currentTime = (e.clientX - r.left) / r.width * audio.duration; });
   if ("mediaSession" in navigator) {
-    navigator.mediaSession.setActionHandler("nexttrack", () => { load(cur + 1); play(); });
-    navigator.mediaSession.setActionHandler("previoustrack", () => { load(cur - 1); play(); });
+    try {
+      navigator.mediaSession.setActionHandler("play", () => { userPaused = false; resume(300); });
+      navigator.mediaSession.setActionHandler("pause", () => { userPaused = true; audio.pause(); });
+    } catch (e) {}
   }
-  load(0);
+  show(list[0]);
+
   return {
-    start() { el.classList.add("show"); play(); },
+    start() { started = true; el.classList.add("show"); jump(sceneNow()); resume(1800); announce(list[cur], 1600); },
     duck(on) {
-      if (on && !audio.paused) { ducked = true; audio.pause(); }
-      else if (!on && ducked) { ducked = false; play(); }
+      if (on) { if (!audio.paused) { ducked = true; clearInterval(fadeTimer); audio.pause(); } }
+      else if (ducked) {
+        ducked = false;
+        if (!userPaused) { const t = sceneNow(); if (t !== cur) jump(t); resume(600); announce(list[cur]); }
+      }
     }
   };
 })();

@@ -201,7 +201,8 @@ h2{margin-top:14px;font-family:var(--serif);font-style:italic;font-weight:500;fo
 .deck-ctl span{min-width:62px;font-size:13px;font-weight:700;letter-spacing:.1em;color:var(--muted);font-variant-numeric:tabular-nums}
 
 /* ---------- письмо ---------- */
-.env{max-width:540px;margin:44px auto 0}
+#letter{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
+.env{width:100%;max-width:540px;margin:44px auto 0}
 .seal{position:relative;width:132px;height:132px;margin:0 auto;display:block;filter:drop-shadow(0 14px 30px rgba(176,16,44,.45));animation:wob 2.6s ease-in-out infinite}
 @keyframes wob{0%,100%{transform:rotate(0) scale(1)}50%{transform:rotate(-4deg) scale(1.04)}}
 .seal .half{position:absolute;inset:0;transition:transform .9s cubic-bezier(.3,.7,.2,1),opacity .9s}
@@ -457,7 +458,9 @@ const CONFIG = {
   tracks: [
     { scene: "hero",    title: "Join Me In Death (Demo 1998)", artist: "HIM",                  src: "music/him-join-me-in-death.mp3", cover: "music/him.jpg" },
     { scene: "profile", title: "kawaii",                       artist: "Платина",              src: "music/platina-kawaii.mp3",       cover: "music/kawaii.jpg" },
+    { scene: "why",     title: "Настоящий друг",               artist: "Платина",              src: "music/platina-nastoyashchiy-drug.mp3", cover: "music/drug.jpg" },
     { scene: "letter",  title: "Вальс",                        artist: "PHARAOH & Скриптонит", src: "music/pharaoh-vals.mp3",         cover: "music/vals.jpg" },
+    { scene: "final",   title: "Тени",                         artist: "Валентин Стрыкало",    src: "music/strykalo-teni.mp3",        cover: "music/teni.jpg" },
   ],
 
   chat: ["привиииит", "я тут кое-что сделал", "только для тебя", "готова?"],
@@ -937,10 +940,17 @@ var Player = (() => {
   const scenes = list.map((t, i) => ({ i, el: t.scene && document.getElementById(t.scene) }))
     .filter(x => x.el && !x.el.hidden)
     .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING) ? -1 : 1);
+  // играет трек той сцены, которая сейчас занимает больше всего экрана
   function sceneNow() {
     if (!scenes.length) return 0;
-    const line = innerHeight * .55; let best = scenes[0].i;
-    for (const x of scenes) if (x.el.getBoundingClientRect().top <= line) best = x.i;
+    const vh = innerHeight, end = document.documentElement.scrollHeight - scrollY;
+    let best = scenes[0].i, bestV = -Infinity;
+    scenes.forEach((x, k) => {
+      const top = x.el.getBoundingClientRect().top;
+      const bot = k + 1 < scenes.length ? scenes[k + 1].el.getBoundingClientRect().top : end;
+      const v = Math.min(bot, vh) - Math.max(top, 0);
+      if (v > bestV) { bestV = v; best = x.i; }
+    });
     return best;
   }
   let ticking = false;

@@ -181,6 +181,7 @@ h2{margin-top:14px;font-family:var(--serif);font-style:italic;font-weight:500;fo
 .card::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(90% 60% at 100% 0%,rgba(211,23,63,.16),transparent 60%);pointer-events:none}
 .card .num{font-family:var(--serif);font-style:italic;font-weight:500;font-size:84px;line-height:.9}
 .card .txt{margin-top:auto;font-family:var(--serif);font-weight:500;font-size:clamp(27px,7.6vw,32px);line-height:1.14}
+.card .note{display:block;margin-top:12px;font-family:var(--hand);font-weight:500;font-size:clamp(22px,6vw,25px);line-height:1.2;color:var(--pink);opacity:.85;transform:rotate(-1.5deg);transform-origin:left}
 .card .foot{display:flex;justify-content:space-between;align-items:center;margin-top:24px;padding-top:16px;border-top:1px solid var(--line);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
 .card .foot svg{width:16px;height:16px;color:var(--rose)}
 .card.p0{z-index:5}
@@ -474,7 +475,7 @@ const CONFIG = {
 
   reasons: [
     "твой смех. его вообще законно делать таким заразным?",
-    "то, как ты поправила мне волосы в\u00a0падике,\u00a0— это было что-то с\u00a0чем-то",
+    { text: "то, как ты поправила мне волосы в\u00a0падике,\u00a0— это было что-то с\u00a0чем-то", note: "(я тогда жёстко растерялся)" },
     "у тебя свой вайб. такое не скопируешь",
     "с тобой легко общаться — будто знакомы сто лет",
     "у тебя отличный вкус: в музыке, в одежде, во всём",
@@ -772,9 +773,9 @@ const Reels = (() => {
 (() => {
   const deck = $("#deck"), count = $("#deckCount"), N = CONFIG.reasons.length;
   const heart = `<svg><use href="#i-heart"/></svg>`;
-  deck.innerHTML = CONFIG.reasons.map((t, i) => `
-    <div class="card"><div class="num chrome">№${i + 1}</div><div class="txt">${t}</div>
-    <div class="foot"><span>причина</span>${heart}<span>${i + 1} из ${N}</span></div></div>`).join("")
+  deck.innerHTML = CONFIG.reasons.map((t, i) => { const r = typeof t === "string" ? { text: t } : t; return `
+    <div class="card"><div class="num chrome">№${i + 1}</div><div class="txt">${r.text}${r.note ? `<small class="note">${r.note}</small>` : ""}</div>
+    <div class="foot"><span>причина</span>${heart}<span>${i + 1} из ${N}</span></div></div>`; }).join("")
     + `<div class="card end"><div class="num chrome">∞</div><div class="txt">${CONFIG.reasonsEnd}</div><button class="again" type="button">ещё раз ↺</button></div>`;
   const cards = $$(".card", deck);
   let idx = 0;

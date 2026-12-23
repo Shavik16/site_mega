@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Колядка на повторе</title>
+<meta name="claude:search" content="Тренажёр, чтобы выучить колядку: караоке играет по кругу целиком или по куплетам. Можно отметить начало и конец фрагмента, замедлить, сделать паузу между повторами и править текст. Красная страница с белой рождественской звездой. Караоке-луп, A-B repeat, looper.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;800&family=Alegreya+Sans:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#b5152b,#4d0915);--deep:light-dark(#8c0c1f,#2f050c);--paper:light-dark(#fff,#1d0a0e);--ink:light-dark(#2a0a10,#ffeef0);--hot:light-dark(#b5152b,#ff8b99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:#fff;font:500 17px/1.45 'Alegreya Sans',system-ui,sans-serif}
+main{max-width:1240px;margin:auto;padding:24px 16px 40px;display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Alegreya,Georgia,serif;margin:0}
+header p{margin:6px 0 0}a{color:inherit}
+#stage{position:relative;aspect-ratio:16/9;background:var(--deep);border-radius:10px;overflow:hidden}
+#stage iframe,#stage video{position:absolute;inset:0;width:100%;height:100%;border:0}
+#drop{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;padding:12px;text-align:center}
+#drop svg{width:clamp(70px,16vw,150px)}#drop p{margin:0;max-width:44ch}
+button,.pick,select{font:700 16px/1.2 'Alegreya Sans',system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:2px solid #fff;background:none;color:#fff;cursor:pointer}
+.pick{display:inline-flex;align-items:center}
+.main,#drop .pick{background:#fff;color:#a01025}
+select option{color:#2a0a10;background:#fff}
+:focus-visible,.pick:focus-within{outline:3px solid #fff;outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+.row label:not(.pick){display:flex;gap:8px;align-items:center}
+#bar{position:relative;height:44px;margin-top:8px}
+#bar i{position:absolute;top:18px;height:8px;border-radius:4px;background:#fff5;left:0;right:0}
+#bar #seg{background:#fff;right:auto}
+#pos{position:absolute;inset:0;width:100%;height:44px;margin:0;appearance:none;background:none;cursor:pointer}
+#pos::-webkit-slider-thumb{appearance:none;width:12px;height:30px;border-radius:6px;background:#fff;border:3px solid var(--deep)}
+#pos::-moz-range-thumb{width:8px;height:24px;border-radius:6px;background:#fff;border:3px solid var(--deep)}
+#info{margin:0;font-variant-numeric:tabular-nums}
+#text{background:var(--paper);color:var(--ink);border-radius:10px;padding:16px;align-self:start}
+#text button{color:var(--ink);border-color:transparent;display:block;width:100%;text-align:left;font:500 20px/1.35 Alegreya,Georgia,serif;white-space:pre-line;margin-bottom:4px}
+#text button[aria-pressed=true]{border-color:var(--hot)}
+#text small{display:block;font:700 14px 'Alegreya Sans',sans-serif;color:var(--hot)}
+#text :focus-visible{outline-color:var(--hot)}
+summary{cursor:pointer;min-height:44px;padding:10px 14px;font-weight:700}
+textarea{width:100%;height:300px;font:500 17px/1.4 Alegreya,serif;padding:10px;border-radius:8px;border:1px solid var(--hot);background:none;color:inherit}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}header{grid-column:1/-1}}
+</style></head><body><main>
+<header><h1>Колядка на повторе</h1><p id="name">Караоке играет по кругу, пока не выучите</p></header>
+<section aria-label="Плеер">
+<div id="stage"><div id="yt"></div><video id="vid" playsinline hidden></video>
+<div id="drop"><svg viewBox="-50 -50 100 100" aria-hidden="true"><path id="s1" fill="#fff" d="M0-48 9-22 34-34 22-9 48 0 22 9 34 34 9 22 0 48-9 22-34 34-22 9-48 0-22-9-34-34-9-22Z"/><circle r="11" fill="#b5152b"/></svg>
+<p id="msg">Загружаю видео…</p><label class="pick" id="pickBig" hidden>Выбрать видео или аудио<input id="file" type="file" accept="video/*,audio/*" style="position:absolute;opacity:0;width:1px"></label>
+<a id="ytlink" href="https://youtu.be/C-8PDjg9kjg">Открыть караоке на YouTube</a></div></div>
+<div id="bar"><i></i><i id="seg"></i><input id="pos" type="range" min="0" max="1000" value="0" step="1" aria-label="Позиция"></div>
+<p id="info" aria-live="off">0:00</p>
+<div class="row"><button class="main" id="play">Играть</button><button id="back">−5 сек</button><button id="again">С начала фрагмента</button></div>
+<div class="row"><button id="setA">Начало здесь</button><button id="setB">Конец здесь</button><button id="clear">Сбросить границы</button></div>
+<div class="row"><label>Скорость <select id="speed"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select></label>
+<label>Пауза между повторами <select id="gap"><option value="0">нет</option><option value="2">2 сек</option><option value="5">5 сек</option></select></label>
+<label class="pick" id="pickSmall" for="file" hidden>Другой файл</label></div>
+</section>
+<section id="text" aria-label="Текст"><div id="verses"></div>
+<details><summary>Изменить текст</summary><textarea id="lyrics" aria-label="Текст колядки, куплеты через пустую строку"></textarea><p>Куплеты разделяйте пустой строкой.</p></details></section>
+</main><script>{
+const $=i=>document.getElementById(i),DEF=`Нова радість стала,
+яка не бувала,
+над вертепом звізда ясна
+світлом засіяла.
+
+Де Христос родився,
+з Діви воплотився,
+як чоловік пеленами
+убого повився.
+
+Пастушки з ягнятком
+перед тим дитятком
+на колінця припадають,
+Царя-Бога вихваляють.
+
+Ой ти, Царю, Царю,
+небесний Владарю,
+даруй літа щасливії
+цього дому господарю.
+
+Даруй господарю,
+даруй господині,
+даруй літа щасливії
+нашій славній Україні.`;
+let st={text:DEF,segs:{},sel:0,speed:1,gap:0},src='yt',yt=null,ready=false,wait=0,drag=false,reps=0;
+try{Object.assign(st,JSON.parse(localStorage.koliadka||'{}'))}catch{}
+const save=()=>{try{localStorage.koliadka=JSON.stringify(st)}catch{}};
+const v=$('vid'),fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+// один интерфейс для YouTube и для файла
+const P={
+ dur:()=>ready?(src=='yt'?yt.getDuration():v.duration)||0:0,
+ now:()=>ready?(src=='yt'?yt.getCurrentTime():v.currentTime)||0:0,
+ seek:t=>{if(ready)src=='yt'?yt.seekTo(t,true):v.currentTime=t},
+ play:()=>{if(ready)src=='yt'?yt.playVideo():v.play().catch(()=>{})},
+ pause:()=>{if(ready)src=='yt'?yt.pauseVideo():v.pause()},
+ on:()=>ready&&(src=='yt'?[1,3].includes(yt.getPlayerState()):!v.paused&&!v.ended),
+ rate:r=>{if(ready)src=='yt'?yt.setPlaybackRate(r):v.playbackRate=r}};
+const key=()=>src+':'+st.sel,seg=()=>st.segs[key()]||{},A=()=>seg().a||0,B=()=>seg().b||P.dur();
+const stopWait=()=>{clearTimeout(wait);wait=0};
+function again(){if(wait||!ready)return;reps++;
+ if(!st.gap){P.seek(A());P.play();wait=setTimeout(stopWait,400);return}
+ P.pause();wait=setTimeout(()=>{P.seek(A());P.play();wait=setTimeout(stopWait,400)},st.gap*1000)}
+function jump(t){stopWait();P.seek(t)}
+function verses(){const vs=st.text.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean);if(st.sel>vs.length)st.sel=0;
+ $('verses').replaceChildren(...['Вся колядка',...vs].map((t,i)=>{const b=document.createElement('button'),g=st.segs[src+':'+i],s=document.createElement('small');
+  b.setAttribute('aria-pressed',i==st.sel);
+  s.textContent=(i?'Куплет '+i:'По кругу')+(g?` · ${fmt(g.a||0)}–${g.b?fmt(g.b):'конец'}`:i?' · границы не отмечены':'');
+  b.append(s,t);b.onclick=()=>{st.sel=i;reps=0;save();verses();if(st.segs[key()]||!i){jump(A());P.play()}};return b}))}
+function setSeg(o){const g={...seg(),...o};if(g.b&&g.b<=(g.a||0)+.5){if('a'in o)delete g.b;else return}st.segs[key()]=g;reps=0;save();verses()}
+function tick(){const d=P.dur(),t=P.now();
+ if(d){if(!drag)$('pos').value=t/d*1000;$('seg').style.left=A()/d*100+'%';$('seg').style.width=Math.max(0,B()-A())/d*100+'%';
+  if(P.on()&&!wait&&!drag&&seg().b&&t>=seg().b)again()}
+ $('info').textContent=`${fmt(t)} из ${fmt(d)} · фрагмент ${fmt(A())}–${fmt(B())} · повторов: ${reps}`;
+ $('play').textContent=P.on()||(wait&&st.gap)?'Пауза':'Играть'}
+setInterval(tick,100);
+$('play').onclick=()=>{if(!ready){if(src=='file')$('file').click();return}
+ if(P.on()||(wait&&st.gap)){stopWait();P.pause();return}
+ if(P.now()<A()-.3||P.now()>=B()-.2)P.seek(A());P.play()};
+$('back').onclick=()=>jump(Math.max(0,P.now()-5));
+$('again').onclick=()=>{jump(A());P.play()};
+$('setA').onclick=()=>ready&&setSeg({a:P.now()});
+$('setB').onclick=()=>ready&&setSeg({b:P.now()});
+$('clear').onclick=()=>{delete st.segs[key()];save();verses()};
+$('pos').oninput=()=>{drag=true};
+$('pos').onchange=()=>{drag=false;jump($('pos').value/1000*P.dur())};
+$('speed').value=st.speed;$('gap').value=st.gap;
+$('speed').onchange=e=>{st.speed=+e.target.value;P.rate(st.speed);save()};
+$('gap').onchange=e=>{st.gap=+e.target.value;save()};
+$('lyrics').value=st.text;$('lyrics').oninput=e=>{st.text=e.target.value;save();verses()};
+v.onended=again;
+v.onclick=()=>$('play').click();
+// файл хранится только в этом браузере
+const store=(mode,f)=>new Promise(r=>{try{const q=indexedDB.open('koliadka',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onerror=()=>r();
+ q.onsuccess=()=>{const o=q.result.transaction('f',mode).objectStore('f'),x=f?o.put(f,'f'):o.get('f');x.onsuccess=()=>r(x.result);x.onerror=()=>r()}}catch{r()}});
+function load(f){ready=false;src='file';v.hidden=false;v.src=URL.createObjectURL(f);
+ v.onloadedmetadata=()=>{ready=true;v.playbackRate=st.speed;$('drop').hidden=f.type.startsWith('video');$('msg').textContent='';$('pickBig').hidden=true;$('pickSmall').hidden=false;$('name').textContent=f.name;verses()};
+ v.onerror=()=>{ready=false;$('drop').hidden=false;$('pickBig').hidden=false;$('msg').textContent='Этот файл не открылся. Попробуйте MP4 или MP3.'}}
+$('file').onchange=e=>{const f=e.target.files[0];if(f){store('readwrite',f);load(f)}e.target.value=''};
+async function fileMode(why){if(src=='file')return;src='file';ready=false;$('yt').hidden=true;document.querySelector('#stage iframe')?.remove();$('drop').hidden=false;$('msg').textContent=why;$('pickBig').hidden=false;verses();
+ const f=await store('readonly');if(f&&!ready)load(f)}
+window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player('yt',{videoId:'C-8PDjg9kjg',playerVars:{playsinline:1,rel:0},events:{
+ onReady(){if(src!='yt')return;ready=true;$('drop').hidden=true;P.rate(st.speed);const n=yt.getVideoData?.().title;if(n)$('name').textContent=n;verses()},
+ onStateChange(e){if(e.data===0)again()},
+ onError(){fileMode('Это видео не разрешает встраивание. Выберите файл с караоке, и он будет играть по кругу.')}}})};
+verses();
+const no='YouTube здесь не воспроизводится. Выберите файл с караоке с вашего устройства, и он будет играть по кругу.';
+const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.onerror=()=>fileMode(no);document.head.append(s);
+setTimeout(()=>{if(!ready&&!yt)fileMode(no)},6000);
+}</script></body></html>
